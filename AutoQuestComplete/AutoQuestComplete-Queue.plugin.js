@@ -1,7 +1,7 @@
 /**
  * @name AutoQuestComplete_WithQueue
  * @description Automatically completes quests for you with a quest queue and progress panel
- * @version 0.13.1
+ * @version 0.13.2
  * @updateUrl https://raw.githubusercontent.com/Cuzimgamer2/Discord-plugins/main/AutoQuestComplete/AutoQuestComplete-Queue.plugin.js
  * @author Cuzimgamer2
  * @authorLink https://github.com/Cuzimgamer2
@@ -16,7 +16,7 @@ const config = {
         name: 'AutoQuestComplete',
         authorId: "709210314230726776",
         website: "https://github.com/Cuzimgamer2/Discord-plugins",
-        version: "0.13.1",
+        version: "0.13.2",
         description: "Automatically completes quests for you",
         author: [
             {
