@@ -1,3 +1,10 @@
+## 0.12.1 — Automatic updater fix
+
+### Fixed
+- Fixed metadata parsing so the updater reads only the leading BetterDiscord header.
+- Prevented updater validation strings elsewhere in the source from overwriting the parsed plugin name and version.
+- Verified that the published plugin header resolves to `AutoQuestComplete_WithQueue` and version `0.12.1` using the same header-only parsing rule.
+
 ## 0.12.0 — Queue management and movable panel
 
 ### Added
