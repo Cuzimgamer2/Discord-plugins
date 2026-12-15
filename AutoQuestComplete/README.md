@@ -31,7 +31,7 @@ Quest availability and actual completion behavior depend on the task implementat
 ## Installation
 
 1. Install BetterDiscord.
-2. Download `AutoQuestComplete.plugin.js` from this repository.
+2. Download `AutoQuestComplete-Queue.plugin.js` from this repository.
 3. Place the file in your BetterDiscord plugins folder.
 4. Open Discord's **User Settings → BetterDiscord → Plugins**.
 5. Enable **AutoQuestComplete**.
@@ -79,8 +79,8 @@ This section describes the implementation and the Discord client interfaces used
 
 ## Project structure
 
-- `AutoQuestComplete.plugin.js` — modified BetterDiscord plugin.
-- `AutoQuestComplete.original.plugin.js` — upstream source snapshot, if included in this repository.
+- `AutoQuestComplete-Queue.plugin.js` — current queue-modified BetterDiscord plugin.
+- `AutoQuestComplete-old.plugin.js` — unchanged original upstream plugin snapshot.
 - `README.original.md` — upstream documentation snapshot, if included.
 - `LICENSE` — upstream license text.
 
