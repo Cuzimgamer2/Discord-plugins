@@ -242,3 +242,14 @@ The displayed percentage is calculated as `progress / target * 100`, clamped to 
 - Queue, live-selection, progress-panel, and enrollment integration changes are additional modifications in this repository.
 
 The upstream project identifies itself as **GNU GPL-3.0**. Keep the upstream license and copyright notices with redistributed derivative versions, and mark this fork as modified. See [LICENSE](./LICENSE) and [README.original.md](./README.original.md) when those files are present.
+
+
+## Release 0.12.0
+
+- **Author:** Cuzimgamer2
+- **Repository:** https://github.com/Cuzimgamer2/Discord-plugins
+- Added × buttons to remove individual queued quests, including completed quests.
+- Added **Delete all** to clear the queue.
+- The queue panel is draggable and can be minimized to a compact title/count bar.
+- The panel position and minimized state are saved between plugin restarts.
+- Plugin metadata and project links now point to this repository. Original upstream credit to Xenon Colt and @aamiaa remains in the credits and license documentation.
