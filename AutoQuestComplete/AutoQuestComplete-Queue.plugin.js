@@ -1,7 +1,7 @@
 /**
  * @name AutoQuestComplete_WithQueue
  * @description Automatically completes quests for you with a quest queue and progress panel
- * @version 0.12.0
+ * @version 0.12.1
  * @updateUrl https://raw.githubusercontent.com/Cuzimgamer2/Discord-plugins/main/AutoQuestComplete/AutoQuestComplete-Queue.plugin.js
  * @author Cuzimgamer2
  * @authorLink https://github.com/Cuzimgamer2
@@ -16,7 +16,7 @@ const config = {
         name: 'AutoQuestComplete',
         authorId: "709210314230726776",
         website: "https://github.com/Cuzimgamer2/Discord-plugins",
-        version: "0.12.0",
+        version: "0.12.1",
         description: "Automatically completes quests for you",
         author: [
             {
@@ -31,20 +31,12 @@ const config = {
     },
     changelog: [
         {
-            title: "Queue management and movable panel",
-            type: "added",
+            title: "Automatic updater fix",
+            type: "fixed",
             items: [
-                "Remove individual quests from the queue with the × button, including completed quests.",
-                "Added a Delete all button to clear the queue in one click.",
-                "The Quest Queue panel can now be dragged around the Discord window.",
-                "The panel can be minimized to a compact Quest Queue bar and expanded again with the dropdown control.",
-                "The panel position and minimized state are saved across plugin restarts."
+                "Fixed update detection: metadata is now parsed only from the plugin header, not from strings elsewhere in the source code.",
+                "The updater can now correctly identify the queue plugin and compare its version against the installed version."
             ]
-        },
-        {
-            title: "Plugin metadata",
-            type: "changed",
-            items: ["Updated the displayed author and project links to Cuzimgamer2 and the Discord-plugins GitHub repository."]
         }
     ],
     settingsPanel: [
@@ -1385,9 +1377,15 @@ class AutoQuestComplete {
 
     parseMeta(fileContent) {
         const meta = {};
-        const regex = /@([a-zA-Z]+)\s+(.+)/g;
+        // Only parse the leading BetterDiscord metadata block. Searching the whole
+        // source also matched "@name ..." inside updater validation strings and
+        // overwrote the actual plugin name/version.
+        const header = fileContent.match(/^\/\*\*[\\s\\S]*?\\*\//);
+        if (!header) return meta;
+
+        const regex = /^\s*\*\s*@([a-zA-Z]+)\s+(.+?)\s*$/gm;
         let match;
-        while ((match = regex.exec(fileContent)) !== null) {
+        while ((match = regex.exec(header[0])) !== null) {
             meta[match[1]] = match[2].trim();
         }
         return meta;
