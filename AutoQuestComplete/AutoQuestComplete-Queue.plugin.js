@@ -1359,8 +1359,9 @@ class AutoQuestComplete {
 
     async checkForUpdate() {
         try {
-            const response = await fetch(this._config.info.github_raw, {
-                headers: { "User-Agent": "BetterDiscord" },
+            // Check the tracked raw plugin file on main; GitHub Releases are not required.
+            const response = await BdApi.Net.fetch(this._config.info.github_raw, {
+                headers: { Accept: "text/plain" },
                 cache: "no-store"
             });
             if (!response.ok) throw new Error(`Update check failed: HTTP ${response.status}`);
@@ -1375,7 +1376,6 @@ class AutoQuestComplete {
                 throw new Error("The remote file is not the AutoQuestComplete queue plugin");
             }
 
-            // BetterDiscord semverCompare returns 1 when the remote version is newer.
             if (Utils.semverCompare(this._config.info.version, remoteMeta.version) === 1) {
                 await this.installUpdate(remoteFile, remoteMeta);
             }
