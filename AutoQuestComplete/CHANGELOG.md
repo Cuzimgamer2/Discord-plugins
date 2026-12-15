@@ -1,3 +1,18 @@
+## 0.11.0 — Automatic updates
+
+### Added
+- Added automatic update checks against the queue plugin file in this GitHub repository.
+- The plugin checks 15 seconds after startup and then every 24 hours while enabled.
+- New versions are downloaded automatically, validated, and installed over the existing plugin file.
+- Added a temporary backup and rollback path for safer file replacement.
+- Added automatic BetterDiscord plugin reload after a successful update.
+- Added user notifications if BetterDiscord cannot reload the plugin automatically.
+
+### Fixed
+- Corrected the semantic-version comparison so an update is installed only when the remote version is newer.
+- Changed the update source from the original upstream plugin to this repository's queue-modified plugin, preventing the updater from replacing the modified version with the original.
+- The updater now writes to the currently installed plugin filename instead of an unrelated hard-coded filename.
+
 # Changelog
 
 All notable changes to the files in this folder are documented here.
