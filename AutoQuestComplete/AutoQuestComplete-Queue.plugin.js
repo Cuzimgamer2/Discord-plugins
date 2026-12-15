@@ -1,12 +1,12 @@
 /**
  * @name AutoQuestComplete_WithQueue
  * @description Automatically completes quests for you with a quest queue and progress panel
- * @version 0.11.0
+ * @version 0.12.0
  * @updateUrl https://raw.githubusercontent.com/Cuzimgamer2/Discord-plugins/main/AutoQuestComplete/AutoQuestComplete-Queue.plugin.js
- * @author @aamiaa published by Xenon Colt
- * @authorLink https://github.com/aamiaa
- * @website https://github.com/xenoncolt/AutoQuestComplete
- * @source https://raw.githubusercontent.com/xenoncolt/AutoQuestComplete/main/AutoQuestComplete.plugin.js
+ * @author Cuzimgamer2
+ * @authorLink https://github.com/Cuzimgamer2
+ * @website https://github.com/Cuzimgamer2/Discord-plugins
+ * @source https://raw.githubusercontent.com/Cuzimgamer2/Discord-plugins/main/AutoQuestComplete/AutoQuestComplete-Queue.plugin.js
  * @invite vJRe78YmN8
  */
 
@@ -15,14 +15,14 @@ const config = {
     info: {
         name: 'AutoQuestComplete',
         authorId: "709210314230726776",
-        website: "https://xenoncolt.dev",
-        version: "0.11.0",
+        website: "https://github.com/Cuzimgamer2/Discord-plugins",
+        version: "0.12.0",
         description: "Automatically completes quests for you",
         author: [
             {
-                name: "@aamiaa",
-                plugin_author: "Xenon Colt",
-                github_username: "xenoncolt",
+                name: "Cuzimgamer2",
+                plugin_author: "Cuzimgamer2",
+                github_username: "Cuzimgamer2",
             }
         ],
         github: "https://github.com/Cuzimgamer2/Discord-plugins",
@@ -30,31 +30,22 @@ const config = {
         github_raw: "https://raw.githubusercontent.com/Cuzimgamer2/Discord-plugins/main/AutoQuestComplete/AutoQuestComplete-Queue.plugin.js"
     },
     changelog: [
-        // {
-        //     title: "New Features & Improvements",
-        //     type: "added",
-        //     items: [
-        //         "Quest notifications now show the game icon, reward (with the Nitro orb bonus), task type & time, publisher, and how soon the quest expires - so you know what you're getting before opening it.",
-        //         "Quests now load in the background automatically, so you get notified without having to open the Quests page first."
-        //     ]
-        // }
         {
-            title: "New Features & Improvements",
+            title: "Queue management and movable panel",
             type: "added",
             items: [
-                "The quests AutoQuestComplete can't complete, like \"launch the game\" achievement quests and PlayStation/Xbox quests, no longer trigger the new quest notification",
-                "New **Notify For Unsupported Quests** setting (off by default)",
-                "The **Unsupported Quest Task** popup is now saved on config, so it only shows once per quest instead of every time Discord starts",
-                "Thanks for the help griffinsectio and Thanks for creating issue TouhouJevil"
+                "Remove individual quests from the queue with the × button, including completed quests.",
+                "Added a Delete all button to clear the queue in one click.",
+                "The Quest Queue panel can now be dragged around the Discord window.",
+                "The panel can be minimized to a compact Quest Queue bar and expanded again with the dropdown control.",
+                "The panel position and minimized state are saved across plugin restarts."
             ]
+        },
+        {
+            title: "Plugin metadata",
+            type: "changed",
+            items: ["Updated the displayed author and project links to Cuzimgamer2 and the Discord-plugins GitHub repository."]
         }
-        // {
-        //     title: "Change And Warnings",
-        //     type: "changed",
-        //     items: [
-        //         "Discord probably implement quest only for Playstation and Xbox. I am not sure how its gonna works. But for now this plugin will ignore this type of quest"
-        //     ]
-        // }
     ],
     settingsPanel: [
         {
@@ -143,6 +134,11 @@ class AutoQuestComplete {
         this._queueObserver = null;
         this._queueRefreshTimer = null;
         this._queuePanel = null;
+        this._queuePanelBody = null;
+        this._queueCollapsed = false;
+        this._queuePosition = null;
+        this._queueCount = null;
+        this._queueCollapseButton = null;
         this._updateCheckTimer = null;
         this._updateInterval = null;
         this.settings;
@@ -190,6 +186,7 @@ class AutoQuestComplete {
         this.loadUnsupportedQuests();
         try {
             this.loadQueueSelection();
+            this.loadQueuePanelState();
             this.installQuestQueueUI();
             if (this._questsStore && this._questsStore.addChangeListener) {
                 this._questsStore.addChangeListener(this._boundHandleQuestChange);
@@ -226,6 +223,8 @@ class AutoQuestComplete {
         if (this._queueObserver) this._queueObserver.disconnect();
         if (this._queueRefreshTimer) clearInterval(this._queueRefreshTimer);
         if (this._queuePanel) this._queuePanel.remove();
+        this._queuePanel = null;
+        this._queuePanelBody = null;
         document.querySelectorAll("[data-aqc-queue-checkbox]").forEach(node => node.remove());
         if (this._questsStore && this._questsStore.removeChangeListener) {
             this._questsStore.removeChangeListener(this._boundHandleQuestChange);
@@ -259,26 +258,116 @@ class AutoQuestComplete {
     }
 
     installQuestQueueUI() {
-        this._queuePanel = document.createElement("div");
+        this._queuePanel = document.createElement("section");
         this._queuePanel.id = "aqc-queue-progress-panel";
         Object.assign(this._queuePanel.style, {
-            position: "fixed", top: "90px", right: "24px", width: "290px",
-            maxHeight: "65vh", overflowY: "auto", zIndex: "9999",
-            background: "var(--background-secondary, #2b2d31)",
-            color: "var(--text-normal, #dbdee1)", border: "1px solid var(--background-modifier-accent, #444)",
-            borderRadius: "10px", padding: "14px", boxShadow: "0 8px 28px rgba(0,0,0,.35)",
-            fontFamily: "var(--font-primary)", boxSizing: "border-box"
+            position: "fixed", top: "90px", right: "24px", width: "320px", maxHeight: "70vh",
+            zIndex: "9999", display: "flex", flexDirection: "column",
+            background: "var(--background-secondary, #2b2d31)", color: "var(--text-normal, #dbdee1)",
+            border: "1px solid var(--background-modifier-accent, #444)", borderRadius: "10px",
+            boxShadow: "0 8px 28px rgba(0,0,0,.35)", fontFamily: "var(--font-primary)",
+            boxSizing: "border-box", overflow: "hidden"
         });
-        document.body.appendChild(this._queuePanel);
+        if (this._queuePosition) {
+            this._queuePanel.style.left = `${this._queuePosition.left}px`;
+            this._queuePanel.style.top = `${this._queuePosition.top}px`;
+            this._queuePanel.style.right = "auto";
+        }
+        const header = document.createElement("div");
+        Object.assign(header.style, {
+            display: "flex", alignItems: "center", gap: "8px", padding: "11px 12px",
+            cursor: "grab", userSelect: "none", borderBottom: "1px solid var(--background-modifier-accent, #444)",
+            flexShrink: "0"
+        });
+        const title = document.createElement("div");
+        title.textContent = "Quest Queue";
+        Object.assign(title.style, { fontSize: "14px", fontWeight: "700", flex: "1" });
+        header.appendChild(title);
+        this._queueCount = document.createElement("span");
+        Object.assign(this._queueCount.style, { fontSize: "11px", opacity: ".7" });
+        header.appendChild(this._queueCount);
+        const collapse = document.createElement("button");
+        collapse.type = "button";
+        Object.assign(collapse.style, { border: "0", background: "transparent", color: "inherit", cursor: "pointer", fontSize: "18px", padding: "0 3px" });
+        collapse.addEventListener("pointerdown", ev => ev.stopPropagation());
+        collapse.addEventListener("click", ev => {
+            ev.stopPropagation();
+            this._queueCollapsed = !this._queueCollapsed;
+            this.saveQueuePanelState();
+            this.applyQueueCollapsedState();
+        });
+        header.appendChild(collapse);
+        this._queueCollapseButton = collapse;
 
+        let drag = null;
+        header.addEventListener("pointerdown", ev => {
+            if (ev.button !== 0 || ev.target.closest("button")) return;
+            const rect = this._queuePanel.getBoundingClientRect();
+            drag = { id: ev.pointerId, x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+            header.style.cursor = "grabbing";
+            header.setPointerCapture(ev.pointerId);
+            ev.preventDefault();
+        });
+        header.addEventListener("pointermove", ev => {
+            if (!drag || drag.id !== ev.pointerId) return;
+            const left = Math.max(0, Math.min(window.innerWidth - this._queuePanel.offsetWidth, ev.clientX - drag.x));
+            const top = Math.max(0, Math.min(window.innerHeight - Math.min(this._queuePanel.offsetHeight, window.innerHeight), ev.clientY - drag.y));
+            Object.assign(this._queuePanel.style, { left: `${left}px`, top: `${top}px`, right: "auto" });
+        });
+        const endDrag = ev => {
+            if (!drag || drag.id !== ev.pointerId) return;
+            drag = null;
+            header.style.cursor = "grab";
+            const rect = this._queuePanel.getBoundingClientRect();
+            this._queuePosition = { left: Math.round(rect.left), top: Math.round(rect.top) };
+            this.saveQueuePanelState();
+        };
+        header.addEventListener("pointerup", endDrag);
+        header.addEventListener("pointercancel", endDrag);
+
+        this._queuePanelBody = document.createElement("div");
+        Object.assign(this._queuePanelBody.style, { padding: "12px", overflowY: "auto", minHeight: "0" });
+        this._queuePanel.append(header, this._queuePanelBody);
+        document.body.appendChild(this._queuePanel);
+        this.applyQueueCollapsedState();
         this._queueObserver = new MutationObserver(() => this.decorateQuestCards());
         this._queueObserver.observe(document.body, { childList: true, subtree: true });
-        this._queueRefreshTimer = setInterval(() => {
-            this.decorateQuestCards();
-            this.refreshQueueUI();
-        }, 1200);
+        this._queueRefreshTimer = setInterval(() => { this.decorateQuestCards(); this.refreshQueueUI(); }, 1200);
         this.decorateQuestCards();
         this.refreshQueueUI();
+    }
+
+    loadQueuePanelState() {
+        const saved = Data.load(this._config.info.name, "queuePanelState") || {};
+        this._queueCollapsed = Boolean(saved.collapsed);
+        this._queuePosition = saved.position && Number.isFinite(saved.position.left) && Number.isFinite(saved.position.top) ? saved.position : null;
+    }
+
+    saveQueuePanelState() {
+        Data.save(this._config.info.name, "queuePanelState", { collapsed: this._queueCollapsed, position: this._queuePosition });
+    }
+
+    applyQueueCollapsedState() {
+        if (!this._queuePanelBody || !this._queueCollapseButton) return;
+        this._queuePanelBody.hidden = this._queueCollapsed;
+        this._queueCollapseButton.textContent = this._queueCollapsed ? "▾" : "▴";
+        this._queueCollapseButton.title = this._queueCollapsed ? "Expand queue" : "Minimize queue";
+        this._queuePanel.style.width = this._queueCollapsed ? "220px" : "320px";
+        this._queuePanel.style.maxHeight = this._queueCollapsed ? "none" : "70vh";
+    }
+
+    removeQueueQuest(id) {
+        this._queueSelected.delete(id);
+        this.saveQueueSelection();
+        this.refreshQueueUI();
+        this.decorateQuestCards();
+    }
+
+    clearQueue() {
+        this._queueSelected.clear();
+        this.saveQueueSelection();
+        this.refreshQueueUI();
+        this.decorateQuestCards();
     }
 
     decorateQuestCards() {
@@ -319,75 +408,57 @@ class AutoQuestComplete {
     }
 
     refreshQueueUI() {
-        if (!this._queuePanel || !this._questsStore?.quests) return;
-        const e = document.createElement("div");
-        const title = document.createElement("div");
-        title.textContent = "Quest Queue";
-        Object.assign(title.style, { fontSize: "16px", fontWeight: "700", marginBottom: "4px" });
-        e.appendChild(title);
-
-        const subtitle = document.createElement("div");
-        subtitle.textContent = this._queueRunning
-            ? `${this._queueSelected.size} quest(s) selected - new selections are added live`
-            : `${this._queueSelected.size} quest(s) selected`;
-        Object.assign(subtitle.style, { fontSize: "12px", opacity: ".7", marginBottom: "12px" });
-        e.appendChild(subtitle);
+        if (!this._queuePanel || !this._queuePanelBody || !this._questsStore?.quests) return;
+        const content = document.createElement("div");
+        const toolbar = document.createElement("div");
+        Object.assign(toolbar.style,{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",marginBottom:"10px"});
+        const count = document.createElement("div");
+        count.textContent = this._queueRunning ? `${this._queueSelected.size} quest(s) selected · running` : `${this._queueSelected.size} quest(s) selected`;
+        Object.assign(count.style,{fontSize:"11px",opacity:".7"});
+        toolbar.appendChild(count);
+        const clear = document.createElement("button");
+        clear.type="button"; clear.textContent="Delete all"; clear.disabled=!this._queueSelected.size;
+        Object.assign(clear.style,{border:"0",borderRadius:"5px",padding:"5px 8px",background:"var(--background-tertiary, #1e1f22)",color:"var(--text-normal, #dbdee1)",cursor:clear.disabled?"default":"pointer",opacity:clear.disabled?".45":"1",fontSize:"11px"});
+        clear.addEventListener("click",()=>this.clearQueue());
+        toolbar.appendChild(clear); content.appendChild(toolbar);
 
         if (!this._queueSelected.size) {
-            const empty = document.createElement("div");
-            empty.textContent = "Select quests using the checkboxes on the quest cards.";
-            Object.assign(empty.style, { fontSize: "12px", lineHeight: "1.4", opacity: ".8", marginBottom: "12px" });
-            e.appendChild(empty);
+            const empty=document.createElement("div"); empty.textContent="Select quests using the checkboxes on the quest cards.";
+            Object.assign(empty.style,{fontSize:"12px",lineHeight:"1.4",opacity:".8",marginBottom:"12px"}); content.appendChild(empty);
         }
-
         for (const id of this._queueSelected) {
-            const q = [...this._questsStore.quests.values()].find(item => item.id === id);
-            if (!q) continue;
-            const task = this.getQueueTask(q);
-            const target = q.config?.taskConfigV2?.tasks?.[task]?.target ?? 0;
-            const progress = q.userStatus?.progress?.[task]?.value ?? 0;
-            const percent = target > 0 ? Math.max(0, Math.min(100, progress / target * 100)) : 0;
-            const row = document.createElement("div");
-            Object.assign(row.style, { marginBottom: "12px", paddingBottom: "10px", borderBottom: "1px solid var(--background-modifier-accent, #444)" });
-            const name = document.createElement("div");
-            name.textContent = this.getQuestName(q);
-            Object.assign(name.style, { fontSize: "12px", fontWeight: "600", marginBottom: "5px", overflowWrap: "anywhere" });
-            row.appendChild(name);
-
-            const barBg = document.createElement("div");
-            Object.assign(barBg.style, { height: "9px", width: "100%", background: "rgba(255,255,255,.12)", borderRadius: "20px", overflow: "hidden" });
-            const bar = document.createElement("div");
-            Object.assign(bar.style, { height: "100%", width: `${percent}%`, background: q.userStatus?.completedAt ? "#3ba55d" : "#23a55a", borderRadius: "20px", transition: "width .25s ease" });
-            barBg.appendChild(bar);
-            row.appendChild(barBg);
-
-            const status = document.createElement("div");
-            const running = this._queueCurrentQuestId === id;
-            status.textContent = q.userStatus?.completedAt ? "Completed" :
-                `${Math.floor(progress)} / ${target || "?"} sec - ${Math.floor(percent)}%${running ? " - In progress" : ""}`;
-            Object.assign(status.style, { fontSize: "11px", opacity: ".75", marginTop: "4px" });
-            row.appendChild(status);
-            e.appendChild(row);
+            const q=this.getQueueQuest(id); if(!q) continue;
+            const task=this.getQueueTask(q), target=q.config?.taskConfigV2?.tasks?.[task]?.target??0;
+            const progress=q.userStatus?.progress?.[task]?.value??0;
+            const percent=target>0?Math.max(0,Math.min(100,progress/target*100)):0;
+            const row=document.createElement("div");
+            Object.assign(row.style,{display:"flex",alignItems:"flex-start",gap:"8px",marginBottom:"11px",paddingBottom:"10px",borderBottom:"1px solid var(--background-modifier-accent, #444)"});
+            const details=document.createElement("div"); Object.assign(details.style,{flex:"1",minWidth:"0"});
+            const name=document.createElement("div"); name.textContent=this.getQuestName(q);
+            Object.assign(name.style,{fontSize:"12px",fontWeight:"600",marginBottom:"5px",overflowWrap:"anywhere"}); details.appendChild(name);
+            const bg=document.createElement("div"); Object.assign(bg.style,{height:"8px",width:"100%",background:"rgba(255,255,255,.12)",borderRadius:"20px",overflow:"hidden"});
+            const bar=document.createElement("div"); Object.assign(bar.style,{height:"100%",width:`${percent}%`,background:q.userStatus?.completedAt?"#3ba55d":"#23a55a",borderRadius:"20px",transition:"width .25s ease"});
+            bg.appendChild(bar); details.appendChild(bg);
+            const running=this._queueCurrentQuestId===id;
+            const status=document.createElement("div");
+            status.textContent=q.userStatus?.completedAt?"Completed":`${Math.floor(progress)} / ${target||"?"} sec · ${Math.floor(percent)}%${running?" · In progress":""}`;
+            Object.assign(status.style,{fontSize:"11px",opacity:".75",marginTop:"4px"}); details.appendChild(status); row.appendChild(details);
+            const remove=document.createElement("button"); remove.type="button"; remove.textContent="×"; remove.title="Remove this quest from the queue";
+            remove.setAttribute("aria-label",`Remove ${this.getQuestName(q)} from queue`);
+            Object.assign(remove.style,{flexShrink:"0",width:"24px",height:"24px",border:"0",borderRadius:"5px",background:"var(--background-tertiary, #1e1f22)",color:"var(--text-normal, #dbdee1)",cursor:"pointer",fontSize:"18px",lineHeight:"20px",padding:"0"});
+            remove.addEventListener("click",()=>this.removeQueueQuest(id)); row.appendChild(remove); content.appendChild(row);
         }
-
-        const buttons = document.createElement("div");
-        Object.assign(buttons.style, { display: "flex", gap: "8px", marginTop: "8px" });
-        const start = document.createElement("button");
-        start.textContent = this._queueRunning ? "Queue running..." : "Start queue";
-        start.disabled = this._queueRunning || this._queueSelected.size === 0;
-        Object.assign(start.style, { flex: "1", background: "#5865f2", color: "white", border: "0", borderRadius: "5px", padding: "8px", cursor: start.disabled ? "default" : "pointer", opacity: start.disabled ? ".55" : "1" });
-        start.onclick = () => this.processQuestQueue([...this._queueSelected]);
-        buttons.appendChild(start);
-
-        const stop = document.createElement("button");
-        stop.textContent = "Stop";
-        stop.disabled = !this._queueRunning;
-        Object.assign(stop.style, { background: "var(--background-tertiary, #1e1f22)", color: "white", border: "0", borderRadius: "5px", padding: "8px 10px", cursor: stop.disabled ? "default" : "pointer", opacity: stop.disabled ? ".45" : "1" });
-        stop.onclick = () => { this._queueStopRequested = true; };
-        buttons.appendChild(stop);
-        e.appendChild(buttons);
-
-        this._queuePanel.replaceChildren(e);
+        const buttons=document.createElement("div"); Object.assign(buttons.style,{display:"flex",gap:"8px",marginTop:"8px"});
+        const start=document.createElement("button"); start.textContent=this._queueRunning?"Queue running...":"Start queue";
+        start.disabled=this._queueRunning||this._queueSelected.size===0;
+        Object.assign(start.style,{flex:"1",background:"#5865f2",color:"white",border:"0",borderRadius:"5px",padding:"8px",cursor:start.disabled?"default":"pointer",opacity:start.disabled?".55":"1"});
+        start.onclick=()=>this.processQuestQueue([...this._queueSelected]); buttons.appendChild(start);
+        const stop=document.createElement("button"); stop.textContent="Stop"; stop.disabled=!this._queueRunning;
+        Object.assign(stop.style,{background:"var(--background-tertiary, #1e1f22)",color:"white",border:"0",borderRadius:"5px",padding:"8px 10px",cursor:stop.disabled?"default":"pointer",opacity:stop.disabled?".45":"1"});
+        stop.onclick=()=>{this._queueStopRequested=true;}; buttons.appendChild(stop); content.appendChild(buttons);
+        this._queuePanelBody.replaceChildren(content);
+        if(this._queueCount) this._queueCount.textContent=String(this._queueSelected.size);
+        this.applyQueueCollapsedState();
     }
 
     _flattenSettings(settings = this._config.settingsPanel) {
