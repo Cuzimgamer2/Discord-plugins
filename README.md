@@ -8,7 +8,7 @@ This repository is intended to keep each plugin in its own folder, with its sour
 
 ### [AutoQuestComplete](./AutoQuestComplete/README.md)
 
-An unofficial BetterDiscord plugin based on the original AutoQuestComplete project. This modified version adds a quest queue, automatic enrollment for selected quests, live queue editing, and a persistent progress panel.
+An unofficial BetterDiscord plugin based on the original AutoQuestComplete project. This modified version adds a quest queue, automatic enrollment for selected quests, live queue editing, a persistent progress panel, and automatic updates from this repository.
 
 - **Current modified plugin:** [AutoQuestComplete-Queue.plugin.js](./AutoQuestComplete/AutoQuestComplete-Queue.plugin.js)
 - **Original plugin snapshot:** [AutoQuestComplete-old.plugin.js](./AutoQuestComplete/AutoQuestComplete-old.plugin.js)
