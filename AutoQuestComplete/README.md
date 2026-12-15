@@ -253,3 +253,8 @@ The upstream project identifies itself as **GNU GPL-3.0**. Keep the upstream lic
 - The queue panel is draggable and can be minimized to a compact title/count bar.
 - The panel position and minimized state are saved between plugin restarts.
 - Plugin metadata and project links now point to this repository. Original upstream credit to Xenon Colt and @aamiaa remains in the credits and license documentation.
+
+
+## Release 0.12.1
+
+Fixed a bug in automatic update detection. The updater now parses the BetterDiscord metadata only from the leading plugin header, so validation strings elsewhere in the source cannot overwrite the plugin name or version.
