@@ -1,7 +1,7 @@
 /**
  * @name AutoQuestComplete_WithQueue
  * @description Automatically completes quests for you with a quest queue and progress panel
- * @version 0.13.0
+ * @version 0.13.1
  * @updateUrl https://raw.githubusercontent.com/Cuzimgamer2/Discord-plugins/main/AutoQuestComplete/AutoQuestComplete-Queue.plugin.js
  * @author Cuzimgamer2
  * @authorLink https://github.com/Cuzimgamer2
@@ -16,7 +16,7 @@ const config = {
         name: 'AutoQuestComplete',
         authorId: "709210314230726776",
         website: "https://github.com/Cuzimgamer2/Discord-plugins",
-        version: "0.13.0",
+        version: "0.13.1",
         description: "Automatically completes quests for you",
         author: [
             {
@@ -259,7 +259,7 @@ class AutoQuestComplete {
     isOnQuestsTab() {
         // Discord's Quest home route currently uses /quest-home.
         // Keep /quests/ as a compatibility fallback for older client routes.
-        const pathname = window.location.pathname.replace(/\\/+$/, "");
+        const pathname = window.location.pathname.replace(/\/+$/, "");
         return pathname === "/quest-home" || pathname.startsWith("/quests/");
     }
 
@@ -563,7 +563,14 @@ class AutoQuestComplete {
                         ),
                         e("button", { className: "aqc-queue-button", onClick: () => self.showQuestQueueModal(), style: { background: "#5865f2", color: "white", border: 0, borderRadius: "4px", padding: "8px 14px", cursor: "pointer", fontWeight: 600 } }, "Open Queue")
                     ),
-                    e("div", { ref: this.panelRef })
+                    e("div", { ref: this.panelRef }),
+                    e("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "14px 0", marginTop: "8px", borderTop: "1px solid var(--background-modifier-accent)" } },
+                        e("div", null,
+                            e("div", { style: { fontWeight: 600, color: "var(--header-primary)" } }, "Developer GitHub"),
+                            e("div", { style: { fontSize: "12px", color: "var(--text-muted)", marginTop: "3px" } }, "Visit the plugin developer's GitHub profile.")
+                        ),
+                        e("a", { href: "https://github.com/Cuzimgamer2", target: "_blank", rel: "noopener noreferrer", style: { background: "#5865f2", color: "white", borderRadius: "4px", padding: "8px 14px", textDecoration: "none", fontWeight: 600 } }, "Open GitHub")
+                    )
                 );
             }
         }
@@ -1448,7 +1455,7 @@ class AutoQuestComplete {
         // Only parse the leading BetterDiscord metadata block. Searching the whole
         // source also matched "@name ..." inside updater validation strings and
         // overwrote the actual plugin name/version.
-        const header = fileContent.match(/^\/\*\*[\\s\\S]*?\\*\//);
+        const header = fileContent.match(/^\/\*\*[\s\S]*?\*\//);
         if (!header) return meta;
 
         const regex = /^\s*\*\s*@([a-zA-Z]+)\s+(.+?)\s*$/gm;
