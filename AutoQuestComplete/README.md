@@ -1,6 +1,6 @@
 # AutoQuestComplete
 
-A BetterDiscord plugin based on the original AutoQuestComplete project by **Xenon Colt**, with additional quest queue and progress UI features.
+A BetterDiscord plugin based on the original AutoQuestComplete project by **[@xenoncolt](https://github.com/xenoncolt)**, with additional quest queue and progress UI features.
 
 > **Important:** This is an unofficial, community-maintained modification. Discord's internal quest endpoints and client stores are undocumented and may change at any time. Use it at your own discretion and check Discord's current rules before using automation features.
 
@@ -237,7 +237,7 @@ The displayed percentage is calculated as `progress / target * 100`, clamped to 
 
 ## Credits and license
 
-- Original BetterDiscord plugin packaging and maintenance: **Xenon Colt** — [xenoncolt/AutoQuestComplete](https://github.com/xenoncolt/AutoQuestComplete).
+- Original BetterDiscord plugin packaging and maintenance: **[@xenoncolt](https://github.com/xenoncolt)** — [xenoncolt/AutoQuestComplete](https://github.com/xenoncolt/AutoQuestComplete).
 - Original quest-completion implementation credit noted in upstream source: **@aamiaa**.
 - Queue, live-selection, progress-panel, and enrollment integration changes are additional modifications in this repository.
 
@@ -258,3 +258,11 @@ The upstream project identifies itself as **GNU GPL-3.0**. Keep the upstream lic
 ## Release 0.12.1
 
 Fixed a bug in automatic update detection. The updater now parses the BetterDiscord metadata only from the leading plugin header, so validation strings elsewhere in the source cannot overwrite the plugin name or version.
+
+
+## Release 0.13.0
+
+- Queue panel and quest-card checkboxes appear only on Discord's Quests tab.
+- Visibility follows Discord SPA route changes, with URL polling as a fallback.
+- Automatic update checks continue on all tabs.
+- Original project maintainer credited as [@xenoncolt](https://github.com/xenoncolt).
