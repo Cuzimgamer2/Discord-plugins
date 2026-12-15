@@ -252,7 +252,7 @@ The upstream project identifies itself as **GNU GPL-3.0**. Keep the upstream lic
 - Added **Delete all** to clear the queue.
 - The queue panel is draggable and can be minimized to a compact title/count bar.
 - The panel position and minimized state are saved between plugin restarts.
-- Plugin metadata and project links now point to this repository. Original upstream credit to Xenon Colt and @aamiaa remains in the credits and license documentation.
+- Plugin metadata and project links now point to this repository. Original upstream credit to [@xenoncolt](https://github.com/xenoncolt) and @aamiaa remains in the credits and license documentation.
 
 
 ## Release 0.12.1
