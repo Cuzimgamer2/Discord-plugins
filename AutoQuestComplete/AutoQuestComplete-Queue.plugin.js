@@ -1,7 +1,7 @@
 /**
  * @name AutoQuestComplete_WithQueue
  * @description Automatically completes quests for you with a quest queue and progress panel
- * @version 0.12.1
+ * @version 0.13.0
  * @updateUrl https://raw.githubusercontent.com/Cuzimgamer2/Discord-plugins/main/AutoQuestComplete/AutoQuestComplete-Queue.plugin.js
  * @author Cuzimgamer2
  * @authorLink https://github.com/Cuzimgamer2
@@ -16,7 +16,7 @@ const config = {
         name: 'AutoQuestComplete',
         authorId: "709210314230726776",
         website: "https://github.com/Cuzimgamer2/Discord-plugins",
-        version: "0.12.1",
+        version: "0.13.0",
         description: "Automatically completes quests for you",
         author: [
             {
@@ -31,11 +31,12 @@ const config = {
     },
     changelog: [
         {
-            title: "Automatic updater fix",
-            type: "fixed",
+            title: "Quests-tab-only UI and upstream attribution",
+            type: "added",
             items: [
-                "Fixed update detection: metadata is now parsed only from the plugin header, not from strings elsewhere in the source code.",
-                "The updater can now correctly identify the queue plugin and compare its version against the installed version."
+                "The queue panel and quest-card checkboxes are now visible only while the Discord Quests tab is open.",
+                "The automatic update checker remains active regardless of the currently open Discord tab.",
+                "Original project maintainer attribution uses the GitHub handle @xenoncolt."
             ]
         }
     ],
@@ -112,6 +113,9 @@ class AutoQuestComplete {
         this._questsStore = Webpack.Stores.QuestStore;
         this._boundHandleQuestChange = this.handleQuestChange.bind(this);
         this._boundNewQuestHandler = this.handleNewQuest.bind(this);
+        this._boundRouteChangeHandler = this.handleRouteChange.bind(this);
+        this._routeChangeObserver = null;
+        this._isQuestTabVisible = false;
         this._activeQuestId = null;
         this._activeQuestName = null;
         this._unsupportedQuests = new Set();
@@ -180,6 +184,8 @@ class AutoQuestComplete {
             this.loadQueueSelection();
             this.loadQueuePanelState();
             this.installQuestQueueUI();
+            this.installRouteChangeListeners();
+            this.updateQuestTabVisibility();
             if (this._questsStore && this._questsStore.addChangeListener) {
                 this._questsStore.addChangeListener(this._boundHandleQuestChange);
                 this._questsStore.addChangeListener(this._boundNewQuestHandler);
@@ -195,7 +201,7 @@ class AutoQuestComplete {
                 new Date(x.config.expiresAt).getTime() > Date.now()
             );
 
-            if (this._questsStore && quest) {
+            if (this._questsStore && quest && this.isOnQuestsTab()) {
                 this._activeQuestId = quest.config.application?.id ?? this.getQuestApplicationId(quest) ?? quest.id;
                 this._activeQuestName = this.getQuestName(quest);
                 this.runQuest(quest);
@@ -212,6 +218,7 @@ class AutoQuestComplete {
         this._updateCheckTimer = null;
         this._updateInterval = null;
         this._queueStopRequested = true;
+        this.removeRouteChangeListeners();
         if (this._queueObserver) this._queueObserver.disconnect();
         if (this._queueRefreshTimer) clearInterval(this._queueRefreshTimer);
         if (this._queuePanel) this._queuePanel.remove();
@@ -249,6 +256,56 @@ class AutoQuestComplete {
         this.refreshQueueUI();
     }
 
+    isOnQuestsTab() {
+        // Discord's Quest home route currently uses /quest-home.
+        // Keep /quests/ as a compatibility fallback for older client routes.
+        const pathname = window.location.pathname.replace(/\\/+$/, "");
+        return pathname === "/quest-home" || pathname.startsWith("/quests/");
+    }
+
+    updateQuestTabVisibility() {
+        const visible = this.isOnQuestsTab();
+        this._isQuestTabVisible = visible;
+
+        if (this._queuePanel) {
+            this._queuePanel.style.display = visible ? "flex" : "none";
+        }
+
+        if (!visible) {
+            document.querySelectorAll("[data-aqc-queue-checkbox]").forEach(node => node.remove());
+            return;
+        }
+
+        this.decorateQuestCards();
+        this.refreshQueueUI();
+    }
+
+    handleRouteChange() {
+        this.updateQuestTabVisibility();
+        // Discord renders route contents asynchronously after SPA navigation.
+        setTimeout(() => this.updateQuestTabVisibility(), 120);
+        setTimeout(() => this.updateQuestTabVisibility(), 400);
+    }
+
+    installRouteChangeListeners() {
+        window.addEventListener("popstate", this._boundRouteChangeHandler);
+
+        // A lightweight URL watcher catches Discord router transitions that
+        // don't emit a browser navigation event.
+        let previousUrl = window.location.href;
+        this._routeChangeObserver = setInterval(() => {
+            if (window.location.href === previousUrl) return;
+            previousUrl = window.location.href;
+            this.handleRouteChange();
+        }, 400);
+    }
+
+    removeRouteChangeListeners() {
+        window.removeEventListener("popstate", this._boundRouteChangeHandler);
+        if (this._routeChangeObserver) clearInterval(this._routeChangeObserver);
+        this._routeChangeObserver = null;
+    }
+
     installQuestQueueUI() {
         this._queuePanel = document.createElement("section");
         this._queuePanel.id = "aqc-queue-progress-panel";
@@ -258,7 +315,8 @@ class AutoQuestComplete {
             background: "var(--background-secondary, #2b2d31)", color: "var(--text-normal, #dbdee1)",
             border: "1px solid var(--background-modifier-accent, #444)", borderRadius: "10px",
             boxShadow: "0 8px 28px rgba(0,0,0,.35)", fontFamily: "var(--font-primary)",
-            boxSizing: "border-box", overflow: "hidden"
+            boxSizing: "border-box", overflow: "hidden",
+            display: "none"
         });
         if (this._queuePosition) {
             this._queuePanel.style.left = `${this._queuePosition.left}px`;
@@ -363,6 +421,10 @@ class AutoQuestComplete {
     }
 
     decorateQuestCards() {
+        if (!this._isQuestTabVisible || !this.isOnQuestsTab()) {
+            document.querySelectorAll("[data-aqc-queue-checkbox]").forEach(node => node.remove());
+            return;
+        }
         if (!this._questsStore?.quests) return;
         for (const quest of this._questsStore.quests.values()) {
             const task = this.getQueueTask(quest);
@@ -451,6 +513,7 @@ class AutoQuestComplete {
         this._queuePanelBody.replaceChildren(content);
         if(this._queueCount) this._queueCount.textContent=String(this._queueSelected.size);
         this.applyQueueCollapsedState();
+        this._queuePanel.style.display = this.isOnQuestsTab() ? "flex" : "none";
     }
 
     _flattenSettings(settings = this._config.settingsPanel) {
@@ -709,6 +772,10 @@ class AutoQuestComplete {
     }
 
     showQuestQueueModal() {
+        if (!this.isOnQuestsTab()) {
+            UI.showToast("Open the Quests tab to use the quest queue.", { type: "info" });
+            return;
+        }
         const e = React.createElement;
         const quests = [...this._questsStore.quests.values()].filter(q =>
             !q.userStatus?.completedAt &&
@@ -922,6 +989,7 @@ class AutoQuestComplete {
     }
 
     handleNewQuest() {
+        if (!this.isOnQuestsTab()) return;
         const quest = [...this._questsStore.quests.values()].find(x =>
             x.userStatus?.enrolledAt &&
             !x.userStatus?.completedAt &&
@@ -1061,7 +1129,7 @@ class AutoQuestComplete {
     }
 
     handleQuestChange() {
-        if (this._queueRunning) return;
+        if (this._queueRunning || !this.isOnQuestsTab()) return;
         const quest = [...this._questsStore.quests.values()].find(x =>
             !this._unsupportedQuests.has(x.id) &&
             x.userStatus?.enrolledAt &&
