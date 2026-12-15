@@ -1,3 +1,21 @@
+## 0.12.0 — Queue management and movable panel
+
+### Added
+- Added an × control to remove individual quests from the queue, including completed quests.
+- Added a **Delete all** button to clear the selected queue in one action.
+- Made the Quest Queue panel draggable using its header.
+- Added a compact/minimized mode that keeps the title and selected count visible; use the chevron to expand it.
+- Persisted the panel position and minimized state across plugin restarts.
+
+### Changed
+- Updated the plugin author metadata to **Cuzimgamer2**.
+- Updated author, website, source, and GitHub links to the **Cuzimgamer2/Discord-plugins** repository.
+- Preserved original upstream credits and license notices in the documentation.
+
+### Verification
+- JavaScript syntax checked before release.
+- Removing an item changes the local queue selection; it does not cancel a task that has already started.
+
 ## 0.11.0 — Automatic updates
 
 ### Added
