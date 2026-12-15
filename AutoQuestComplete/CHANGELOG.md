@@ -1,3 +1,17 @@
+## 0.13.0 — Quests-tab-only UI and upstream attribution
+
+### Added
+- Queue panel and quest-card checkboxes are visible only while Discord's Quests tab is open.
+- Added SPA route detection plus URL polling fallback to keep visibility synchronized with Discord navigation.
+- Automatic update checks continue regardless of the active Discord tab.
+
+### Changed
+- Original project maintainer attribution now uses the GitHub handle [@xenoncolt](https://github.com/xenoncolt).
+
+### Verification
+- Source checks passed for version consistency, route guards, and retained updater timers.
+- Live BetterDiscord visibility and update-install behavior still need testing inside Discord.
+
 ## 0.12.1 — Automatic updater fix
 
 ### Fixed
