@@ -1,3 +1,16 @@
+## 0.13.1 — GitHub profile link and updater test
+
+### Added
+- Added an **Open GitHub** link to the plugin settings, pointing to the developer profile.
+
+### Fixed
+- Corrected the Quests-route trailing-slash regular expression.
+- Corrected the metadata-header parser regular expression so the updater can read the remote plugin version and name.
+
+### Verification
+- Published as a newer version so installations on 0.13.0 can detect it through the automatic updater.
+- Automatic download, file replacement, and BetterDiscord reload must still be confirmed in the live client.
+
 ## 0.13.0 — Quests-tab-only UI and upstream attribution
 
 ### Added
