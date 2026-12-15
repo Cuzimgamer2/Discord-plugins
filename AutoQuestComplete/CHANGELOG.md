@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to the files in this folder are documented here.
+
+## Queue-modified version — based on AutoQuestComplete 0.10.0
+
+### Added
+- Added a quest queue with checkboxes on eligible quest cards.
+- Added a persistent queue panel showing selected quests, their status, and progress bars.
+- Added an **Open Queue** action to the plugin settings.
+- Added live queue editing: quests checked while a queue is running are picked up later; unchecked quests that have not started are skipped.
+- Added sequential processing so only one selected quest is handled at a time.
+- Added automatic enrollment for selected quests that have not already been accepted.
+- Added per-quest enrollment metadata handling by reading `trafficMetadataSealed` from the corresponding QuestStore record.
+- Added enrollment confirmation polling and completion polling against QuestStore.
+- Added persistence for queue selection across plugin restarts.
+- Added cooperative queue stopping and error handling that stops the queue if enrollment or completion cannot be confirmed.
+
+### Changed
+- Updated plugin startup so a saved queue selection prevents the original automatic quest handler from starting a separate quest in parallel.
+- Updated shutdown to remove the queue panel, quest-card checkboxes, observer, and refresh timer.
+- Extended the settings UI with queue controls while retaining the original notification settings.
+- Kept the original quest task execution logic and integrated it with the queue worker.
+
+### Reliability notes
+- Queue advancement waits for Discord's `userStatus.completedAt`; reaching the numeric progress target alone does not release the next quest.
+- The enrollment payload uses the observed desktop-client request shape. Discord's quest endpoints and internal stores are undocumented and may change.
+
+## File roles
+
+- `AutoQuestComplete-old.plugin.js` — original upstream plugin snapshot, unchanged.
+- `AutoQuestComplete-Queue.plugin.js` — current queue-modified version.
+- `README.original.md` — original upstream README snapshot.
+- `README.md` — documentation for this modified version.
+- `LICENSE` — upstream license text.
