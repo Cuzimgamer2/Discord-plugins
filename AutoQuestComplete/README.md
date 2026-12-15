@@ -38,6 +38,14 @@ Quest availability and actual completion behavior depend on the task implementat
 
 To update manually, replace the existing plugin file with the newer version and restart or reload Discord.
 
+## Automatic updates
+
+The plugin checks this repository for a newer version 15 seconds after it starts and then every 24 hours while enabled. When a higher version is published, it automatically downloads the queue plugin from this repository, validates the plugin metadata, replaces the installed file, and asks BetterDiscord to reload it. No manual download is normally required.
+
+Updates are installed into the same filename the user already has in the BetterDiscord plugins folder. The updater keeps a temporary backup during replacement and restores it if the file replacement fails. If BetterDiscord cannot reload the plugin automatically, the new file is still installed and a notification asks the user to reload it manually.
+
+**Maintainer workflow:** whenever you publish a plugin change, increase both the header `@version` and `config.info.version` in `AutoQuestComplete-Queue.plugin.js`, then commit the updated file to `main`. The updater compares semantic versions and only installs a strictly newer version. Do not change the original plugin file when releasing queue-plugin updates.
+
 ## Using the quest queue
 
 1. Open Discord's Quest page.
