@@ -1,7 +1,8 @@
 /**
  * @name AutoQuestComplete_WithQueue
- * @description Automatically completes quests for you and add a Queue option
- * @version 0.10.0
+ * @description Automatically completes quests for you with a quest queue and progress panel
+ * @version 0.11.0
+ * @updateUrl https://raw.githubusercontent.com/Cuzimgamer2/Discord-plugins/main/AutoQuestComplete/AutoQuestComplete-Queue.plugin.js
  * @author @aamiaa published by Xenon Colt
  * @authorLink https://github.com/aamiaa
  * @website https://github.com/xenoncolt/AutoQuestComplete
@@ -15,7 +16,7 @@ const config = {
         name: 'AutoQuestComplete',
         authorId: "709210314230726776",
         website: "https://xenoncolt.dev",
-        version: "0.10.0",
+        version: "0.11.0",
         description: "Automatically completes quests for you",
         author: [
             {
@@ -24,9 +25,9 @@ const config = {
                 github_username: "xenoncolt",
             }
         ],
-        github: "https://github.com/xenoncolt/AutoQuestComplete",
+        github: "https://github.com/Cuzimgamer2/Discord-plugins",
         invite: "vJRe78YmN8",
-        github_raw: "https://raw.githubusercontent.com/xenoncolt/AutoQuestComplete/main/AutoQuestComplete.plugin.js"
+        github_raw: "https://raw.githubusercontent.com/Cuzimgamer2/Discord-plugins/main/AutoQuestComplete/AutoQuestComplete-Queue.plugin.js"
     },
     changelog: [
         // {
@@ -142,6 +143,8 @@ class AutoQuestComplete {
         this._queueObserver = null;
         this._queueRefreshTimer = null;
         this._queuePanel = null;
+        this._updateCheckTimer = null;
+        this._updateInterval = null;
         this.settings;
 
         try {
@@ -155,7 +158,7 @@ class AutoQuestComplete {
             currentVersionInfo.version = this._config.info.version;
             Data.save(this._config.info.name, "currentVersionInfo", currentVersionInfo);
 
-            this.checkForUpdate();
+
 
             if (!currentVersionInfo.hasShownChangelog) {
                 UI.showChangelogModal({
@@ -176,6 +179,9 @@ class AutoQuestComplete {
 
 
     start() {
+        // Check shortly after startup, then once every 24 hours.
+        this._updateCheckTimer = setTimeout(() => this.checkForUpdate(), 15000);
+        this._updateInterval = setInterval(() => this.checkForUpdate(), 24 * 60 * 60 * 1000);
         const defaultSettings = this._flattenSettings().reduce((acc, setting) => {
             acc[setting.id] = setting.value;
             return acc;
@@ -212,6 +218,10 @@ class AutoQuestComplete {
     }
 
     stop() {
+        if (this._updateCheckTimer) clearTimeout(this._updateCheckTimer);
+        if (this._updateInterval) clearInterval(this._updateInterval);
+        this._updateCheckTimer = null;
+        this._updateInterval = null;
         this._queueStopRequested = true;
         if (this._queueObserver) this._queueObserver.disconnect();
         if (this._queueRefreshTimer) clearInterval(this._queueRefreshTimer);
@@ -1211,64 +1221,95 @@ class AutoQuestComplete {
 
     async checkForUpdate() {
         try {
-            let fileContent = await (await fetch(this._config.info.github_raw, { headers: { "User-Agent": "BetterDiscord" } })).text();
-            let remoteMeta = this.parseMeta(fileContent);
-            if (Utils.semverCompare(this._config.info.version, remoteMeta.version) > 0) {
-                this.newUpdateNotify(remoteMeta, fileContent);
+            const response = await fetch(this._config.info.github_raw, {
+                headers: { "User-Agent": "BetterDiscord" },
+                cache: "no-store"
+            });
+            if (!response.ok) throw new Error(`Update check failed: HTTP ${response.status}`);
+
+            const remoteFile = await response.text();
+            const remoteMeta = this.parseMeta(remoteFile);
+
+            if (!remoteMeta.version || !remoteMeta.name || !remoteFile.includes("module.exports")) {
+                throw new Error("The remote plugin file has invalid or incomplete metadata");
+            }
+            if (remoteMeta.name !== "AutoQuestComplete_WithQueue") {
+                throw new Error("The remote file is not the AutoQuestComplete queue plugin");
+            }
+
+            // BetterDiscord semverCompare returns 1 when the remote version is newer.
+            if (Utils.semverCompare(this._config.info.version, remoteMeta.version) === 1) {
+                await this.installUpdate(remoteFile, remoteMeta);
             }
         }
         catch (err) {
-            Logger.error(this._config.info.name, err);
+            Logger.error(this._config.info.name, "Automatic update check failed", err);
         }
-
     }
 
-    newUpdateNotify(remoteMeta, remoteFile) {
-        Logger.info(this._config.info.name, "A new update is available!");
+    async installUpdate(remoteFile, remoteMeta) {
+        const fs = require("fs");
+        const path = require("path");
+        const installedFile = path.join(BdApi.Plugins.folder, path.basename(__filename));
+        const temporaryFile = installedFile + ".update";
+        const backupFile = installedFile + ".backup";
 
-        // UI.showConfirmationModal("Update Available", [`Update ${remoteMeta.version} is now available for AutoQuestComplete!`, "Press Download Now to update!"], {
-        //     confirmText: "Download Now",
-        //     onConfirm: async (e) => {
-        //         if (remoteFile) {
-        //             await new Promise(r => require("fs").writeFile(require("path").join(BdApi.Plugins.folder, `${this._config.info.name}.plugin.js`), remoteFile, r));
-        //             try {
-        //                 let currentVersionInfo = Data.load(this._config.info.name, "currentVersionInfo");
-        //                 currentVersionInfo.hasShownChangelog = false;
-        //                 Data.save(this._config.info.name, "currentVersionInfo", currentVersionInfo);
-        //             } catch (err) {
-        //                 UI.showToast("An error occurred when trying to download the update!", { type: "error" });
-        //             }
-        //         }
-        //     }
-        // });
-        UI.showNotification({
-            title: `${this._config.info.name} Update Available!`,
-            content: `Version ${remoteMeta.version} is now available!`,
-            type: "info",
-            duration: 1/0,
-            actions: [
-                {
-                    label: "Update Now",
-                    onClick: async (e) => {
-                        if (remoteFile) {
-                            await new Promise(r => require("fs").writeFile(require("path").join(BdApi.Plugins.folder, `${this._config.info.name}.plugin.js`), remoteFile, r));
-                            try {
-                                let currentVersionInfo = Data.load(this._config.info.name, "currentVersionInfo");
-                                currentVersionInfo.hasShownChangelog = false;
-                                Data.save(this._config.info.name, "currentVersionInfo", currentVersionInfo);
-                            } catch (err) {
-                                UI.showToast("An error occurred when trying to download the update!", { type: "error" });
-                                Logger.error(this._config.info.name, "An error occurred when trying to download the update!", err);
-                            }
-                        }
+        try {
+            if (!remoteFile.startsWith("/**") ||
+                !remoteFile.includes("@name AutoQuestComplete_WithQueue") ||
+                !remoteFile.includes(`@version ${remoteMeta.version}`) ||
+                !remoteFile.includes("module.exports")) {
+                throw new Error("Downloaded update failed validation");
+            }
+
+            fs.writeFileSync(temporaryFile, remoteFile, "utf8");
+            if (fs.existsSync(backupFile)) fs.unlinkSync(backupFile);
+            fs.renameSync(installedFile, backupFile);
+
+            try {
+                fs.renameSync(temporaryFile, installedFile);
+            }
+            catch (replaceError) {
+                if (fs.existsSync(installedFile)) fs.unlinkSync(installedFile);
+                fs.renameSync(backupFile, installedFile);
+                throw replaceError;
+            }
+
+            const currentVersionInfo = Data.load(this._config.info.name, "currentVersionInfo") || {};
+            currentVersionInfo.version = remoteMeta.version;
+            currentVersionInfo.hasShownChangelog = false;
+            Data.save(this._config.info.name, "currentVersionInfo", currentVersionInfo);
+
+            Logger.info(this._config.info.name, `Updated to version ${remoteMeta.version}`);
+            UI.showToast(`AutoQuestComplete updated to ${remoteMeta.version}. Reloading plugin...`, { type: "success" });
+
+            setTimeout(() => {
+                try {
+                    const reloaded = BdApi.Plugins.reload(path.basename(installedFile));
+                    if (!reloaded) {
+                        UI.showToast("Update installed. Please reload the plugin in BetterDiscord.", { type: "info" });
                     }
-                },
-                {
-                    label: "Update Later",
-                    onClick: () => { }
+                    else if (fs.existsSync(backupFile)) {
+                        fs.unlinkSync(backupFile);
+                    }
                 }
-            ]
-        })
+                catch (reloadError) {
+                    Logger.error(this._config.info.name, "Update installed, but automatic reload failed", reloadError);
+                    UI.showToast("Update installed. Please reload Discord or the plugin manually.", { type: "warning" });
+                }
+            }, 500);
+        }
+        catch (err) {
+            try {
+                if (fs.existsSync(temporaryFile)) fs.unlinkSync(temporaryFile);
+                if (fs.existsSync(backupFile) && !fs.existsSync(installedFile)) {
+                    fs.renameSync(backupFile, installedFile);
+                }
+            } catch (rollbackError) {
+                Logger.error(this._config.info.name, "Update rollback failed", rollbackError);
+            }
+            throw err;
+        }
     }
 
     parseMeta(fileContent) {
